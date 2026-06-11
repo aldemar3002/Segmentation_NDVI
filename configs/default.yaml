@@ -1,0 +1,96 @@
+# Configuración base — sobreescribir en train.yaml / infer.yaml
+
+# ─── Cámara ────────────────────────────────────────────────────────────────
+camera:
+  type: realsense            # realsense | kinect | oak | file
+  width: 848
+  height: 480
+  fps: 30
+  align_depth: true          # alinear depth a frame RGB
+  depth_max_mm: 3000         # ignorar profundidades > 3 m
+  serial: null               # null = primera cámara disponible
+
+# ─── Preprocesamiento ──────────────────────────────────────────────────────
+preprocessing:
+  color_correction: true
+  white_balance: auto        # auto | manual
+  normalize_depth: true      # escalar depth a [0, 1]
+  segmentation:
+    enabled: true
+    method: grabcut          # grabcut | sam | threshold
+    threshold_channel: ExG   # canal para umbralización
+    threshold_value: 0.05
+
+# ─── Feature engineering ───────────────────────────────────────────────────
+features:
+  rgb: true
+  depth: true
+  indices:                   # índices de color calculados como canales extra
+    - ExG
+    - VARI
+    - GLI
+  estimate_nir: true         # usar red auxiliar para estimar NIR
+  nir_model_path: checkpoints/nir_estimator.onnx
+
+# ─── Modelo ────────────────────────────────────────────────────────────────
+model:
+  architecture: unet         # unet | segformer | unet_plus
+  encoder: resnet34          # backbone para UNet
+  in_channels: 8             # R, G, B, D, ExG, VARI, GLI, NIR_est
+  out_channels: 1            # mapa de vigor continuo
+  pretrained_encoder: true
+  checkpoint: null           # ruta al .pt para inferencia
+
+# ─── Entrenamiento ─────────────────────────────────────────────────────────
+training:
+  epochs: 100
+  batch_size: 16
+  learning_rate: 1.0e-4
+  weight_decay: 1.0e-5
+  scheduler: cosine          # cosine | step | plateau
+  early_stopping_patience: 15
+  loss: mse                  # mse | mae | huber | combined
+  val_split: 0.15
+  seed: 42
+
+# ─── Data augmentation ────────────────────────────────────────────────────
+augmentation:
+  enabled: true
+  horizontal_flip: true
+  vertical_flip: false
+  rotation_limit: 20
+  brightness_limit: 0.3
+  contrast_limit: 0.3
+  hue_shift_limit: 10
+  random_crop:
+    enabled: true
+    height: 256
+    width: 256
+
+# ─── Inferencia ────────────────────────────────────────────────────────────
+inference:
+  device: cuda               # cuda | cpu | mps
+  half_precision: true       # FP16 en GPU
+  batch_size: 1
+  smooth_temporal: true      # suavizado temporal entre frames
+  smooth_alpha: 0.7          # factor EMA entre frames
+  vigor_score:
+    percentile_low: 5
+    percentile_high: 95
+
+# ─── Visualización ─────────────────────────────────────────────────────────
+visualization:
+  colormap: RdYlGn           # matplotlib colormap para heatmap
+  alpha_overlay: 0.6         # transparencia del overlay sobre RGB
+  show_score: true
+  show_depth: false
+  window_size: [1280, 480]
+
+# ─── Paths ─────────────────────────────────────────────────────────────────
+paths:
+  data_raw: data/raw
+  data_processed: data/processed
+  annotations: data/annotations
+  checkpoints: checkpoints
+  logs: logs
+  outputs: outputs
