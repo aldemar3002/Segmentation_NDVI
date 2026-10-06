@@ -108,7 +108,7 @@ plant-vigor/
 
 ---
 
-## ⚡ Uso rápido
+## Uso rápido
 
 ```bash
 # Demo en tiempo real
